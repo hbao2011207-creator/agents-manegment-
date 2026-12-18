@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Office Hub — Văn phòng AI 2D</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Fira+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0F172A;
+      --surface: #1E293B;
+      --card: #1B2336;
+      --muted: #272F42;
+      --border: #334155;
+      --border-strong: #475569;
+      --fg: #F8FAFC;
+      --fg-muted: #94A3B8;
+      --accent: #22C55E;
+      --accent-ink: #052E16;
+      --danger: #EF4444;
+      --warn: #F59E0B;
+      --info: #38BDF8;
+      --violet: #A78BFA;
+      --proj-color: #22C55E;
+      --radius: 12px;
+      --font-sans: "Fira Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --font-mono: "Fira Code", ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, textarea, select {
+      font: inherit;
+      color: inherit;
+    }
+
+    button { cursor: pointer; }
+
+    :focus-visible {
+      outline: 2px solid var(--fg);
+      outline-offset: 2px;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 16px 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Sparse CSS snowfall flanking the main UI (lightweight for Surface Pro 4) */
+    .snow-flank {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      width: 110px;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .snow-flank--left { left: 0; }
+    .snow-flank--right { right: 0; }
+
+    .flake {
+      position: absolute;
+      top: -10px;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: rgba(226, 232, 240, 0.45);
+      animation: snow-fall linear infinite;
+    }
+
+    .flake--sm {
+      width: 3px;
+      height: 3px;
+      background: rgba(226, 232, 240, 0.35);
+    }
+
+    @keyframes snow-fall {
+      0%   { transform: translate3d(0, -12px, 0); opacity: 0; }
+      10%  { opacity: 1; }
+      90%  { opacity: 0.85; }
+      100% { transform: translate3d(14px, 102vh, 0); opacity: 0; }
+    }
+
+    @keyframes window-snow {
+      0%   { transform: translate3d(0, -4px, 0); opacity: 0; }
+      15%  { opacity: 0.9; }
+      85%  { opacity: 0.8; }
+      100% { transform: translate3d(6px, 40px, 0); opacity: 0; }
+    }
+
+    /* Header & Project Switcher */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      color: var(--proj-color);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand span {
+      display: block;
+      font-size: 12px;
+      color: var(--fg-muted);
+    }
+
+    .project-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tab-pill {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: background-color 150ms ease, border-color 150ms ease;
+    }
+
+    .tab-pill:hover {
+      border-color: var(--border-strong);
+    }
+
+    .tab-pill[data-selected="true"] {
+      background: var(--muted);
+      border-color: var(--proj-color);
+    }
+
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 36px;
+      padding: 6px 8px 6px 12px;
+      border: none;
+      background: transparent;
+      color: var(--fg-muted);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .tab-pill[data-selected="true"] .tab-btn,
+    .tab-pill:hover .tab-btn {
+      color: var(--fg);
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      margin-right: 4px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--fg-muted);
+      flex-shrink: 0;
+    }
+
+    .icon-btn:hover {
+      color: var(--fg);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .save-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--fg-muted);
+      font-family: var(--font-mono);
+    }
+
+    /* Main Workspace Stack: Big 2D Office on Top, Notes & Todos Below */
+    .workspace {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--fg-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 2D Chibi Office Floor (pure CSS grid, zero canvas overhead) */
+    .office-floor {
+      background-color: #0B1220;
+      background-image:
+        linear-gradient(to right, rgba(71, 85, 105, 0.14) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(71, 85, 105, 0.14) 1px, transparent 1px);
+      background-size: 24px 24px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .station {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 150ms ease, background-color 150ms ease;
+    }
+
+    .station:hover {
+      border-color: var(--border-strong);
+      background: var(--muted);
+    }
+
+    .station[data-state="working"] {
+      border-color: var(--proj-color);
+    }
+
+    .station--coordinator {
+      grid-column: 1 / -1;
+      background: #172235;
+    }
+
+    .station--coordinator .station-trigger {
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 8px 14px;
+    }
+
+    .station--coordinator .room-stage {
+      flex-direction: row;
+      justify-content: center;
+      gap: 20px;
+      padding: 14px 18px 10px;
+    }
+
+    .station--coordinator .chibi-svg {
+      width: 128px;
+      height: 98px;
+    }
+
+    .station--coordinator .thought-bubble {
+      max-width: 440px;
+      min-height: auto;
+    }
+
+    .station-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .station-title {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .role-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--fg);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .role-sub {
+      font-size: 11px;
+      color: var(--fg-muted);
+      font-family: var(--font-mono);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--border-strong);
+      background: var(--card);
+      color: var(--fg-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .badge[data-state="working"] {
+      border-color: #22C55E;
+      color: #86EFAC;
+      background: rgba(34, 197, 94, 0.12);
+    }
+
+    .badge[data-state="done"] {
+      border-color: #38BDF8;
+      color: #BAE6FD;
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    .badge[data-state="idle"] {
+      border-color: var(--border-strong);
+      color: var(--fg-muted);
+    }
+
+    .station-trigger {
+      width: 100%;
+      border: 1px solid #2A3852;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #131C2E 0%, #131C2E 76%, #0D1424 76%, #0D1424 100%);
+      padding: 10px 10px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .room-stage {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+    }
+
+    .room-window {
+      position: absolute;
+      top: 0;
+      right: 2px;
+      width: 44px;
+      height: 36px;
+      border-radius: 5px;
+      background: #091224;
+      border: 2px solid #475569;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .room-window::before,
+    .room-window::after {
+      content: "";
+      position: absolute;
+      background: rgba(148, 163, 184, 0.35);
+      z-index: 2;
+    }
+
+    .room-window::before { left: 50%; top: 0; bottom: 0; width: 1px; }
+    .room-window::after  { top: 50%; left: 0; right: 0; height: 1px; }
+
+    .win-flake {
+      position: absolute;
+      top: -4px;
+      width: 2.5px;
+      height: 2.5px;
+      border-radius: 50%;
+      background: rgba(241, 245, 249, 0.8);
+      animation: window-snow 4.5s linear infinite;
+    }
+
+    .thought-bubble {
+      position: relative;
+      width: calc(100% - 50px);
+      align-self: flex-start;
+      min-height: 40px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--fg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .station--coordinator .thought-bubble {
+      width: auto;
+      align-self: center;
+      max-width: 420px;
+      min-height: 38px;
+    }
+
+    .thought-bubble::after {
+      content: "";
+      position: absolute;
+      bottom: -5px;
+      left: 50%;
+      width: 8px;
+      height: 8px;
+      background: var(--card);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      transform: translateX(-50%) rotate(45deg);
+    }
+
+    .station[data-state="idle"] .thought-bubble {
+      color: var(--fg-muted);
+      font-family: var(--font-mono);
+      font-style: italic;
+      letter-spacing: 0.08em;
+    }
+
+    .chibi-svg {
+      width: 128px;
+      height: 100px;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .station[data-state="idle"] .chibi-svg {
+      opacity: 0.65;
+    }
+
+    /* Lightweight CSS-only motion ONLY when station is working */
+    .station[data-state="working"] .chibi-head {
+      animation: chibi-work 2.8s ease-in-out infinite;
+      transform-origin: 60px 46px;
+    }
+
+    @keyframes chibi-work {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      25% { transform: translateY(-2.5px) rotate(-1.4deg); }
+      75% { transform: translateY(-2.5px) rotate(1.4deg); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .station[data-state="working"] .chibi-head,
+      .flake,
+      .win-flake { animation: none; }
+      .flake, .win-flake { opacity: 0.35; transform: translateY(18px); }
+      * { transition-duration: 0.01ms !important; }
+    }
+
+    .office-hint {
+      margin: 10px 0 0;
+      font-size: 12px;
+      color: var(--fg-muted);
+    }
+
+    /* Bottom Context Panel */
+    .context-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .context-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .field-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--fg-muted);
+      margin-bottom: 6px;
+    }
+
+    .status-row {
+      display: grid;
+      grid-template-columns: 150px minmax(0, 1fr);
+      gap: 8px;
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      color: var(--fg);
+      transition: border-color 150ms ease;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--proj-color);
+      outline: none;
+    }
+
+    .textarea {
+      min-height: 112px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    .todo-form {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .btn-primary {
+      min-height: 38px;
+      padding: 0 14px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: var(--proj-color);
+      color: var(--accent-ink);
+      font-weight: 600;
+      white-space: nowrap;
+      transition: opacity 150ms ease;
+    }
+
+    .btn-primary:hover { opacity: 0.9; }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-size: 12px;
+      color: var(--fg-muted);
+    }
+
+    .btn-ghost:hover {
+      color: var(--fg);
+      border-color: var(--border-strong);
+    }
+
+    .todo-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+
+    .todo-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .todo-check {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--proj-color);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .todo-text {
+      flex: 1;
+      min-width: 0;
+      word-break: break-word;
+    }
+
+    .todo-item.is-done .todo-text {
+      text-decoration: line-through;
+      color: var(--fg-muted);
+    }
+
+    .todo-del {
+      background: transparent;
+      border: none;
+      color: var(--fg-muted);
+      padding: 4px 6px;
+      border-radius: 6px;
+      line-height: 1;
+    }
+
+    .todo-del:hover {
+      color: #FCA5A5;
+      background: rgba(239, 68, 68, 0.14);
+    }
+
+    .empty-note {
+      font-size: 12px;
+      color: var(--fg-muted);
+      padding: 10px;
+      text-align: center;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+    }
+
+    @media (max-width: 980px) {
+      .office-floor { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .context-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 560px) {
+      .office-floor { grid-template-columns: 1fr; }
+      .station--coordinator .station-trigger { flex-direction: column; }
+      .status-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Subtle side snowfall (pure CSS transforms, 6 flakes per side) -->
+  <div class="snow-flank snow-flank--left" aria-hidden="true">
+    <span class="flake" style="left:16%; animation-duration:10s; animation-delay:-1s"></span>
+    <span class="flake flake--sm" style="left:38%; animation-duration:13s; animation-delay:-5s"></span>
+    <span class="flake" style="left:62%; animation-duration:11s; animation-delay:-3s"></span>
+    <span class="flake flake--sm" style="left:82%; animation-duration:14s; animation-delay:-8s"></span>
+    <span class="flake" style="left:26%; animation-duration:12s; animation-delay:-6s"></span>
+    <span class="flake flake--sm" style="left:50%; animation-duration:15s; animation-delay:-10s"></span>
+  </div>
+  <div class="snow-flank snow-flank--right" aria-hidden="true">
+    <span class="flake" style="left:18%; animation-duration:11s; animation-delay:-2s"></span>
+    <span class="flake flake--sm" style="left:42%; animation-duration:14s; animation-delay:-7s"></span>
+    <span class="flake" style="left:68%; animation-duration:10s; animation-delay:-4s"></span>
+    <span class="flake flake--sm" style="left:84%; animation-duration:13s; animation-delay:-9s"></span>
+    <span class="flake" style="left:32%; animation-duration:12s; animation-delay:-5s"></span>
+    <span class="flake flake--sm" style="left:56%; animation-duration:15s; animation-delay:-11s"></span>
+  </div>
+
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="12" rx="2"></rect>
+            <path d="M8 20h8M12 16v4"></path>
+          </svg>
+        </div>
+        <div>
+          <h1>AI Office Hub</h1>
+          <span>Chuyển ngữ cảnh nhanh · LocalStorage</span>
+        </div>
+      </div>
+
+      <nav class="project-tabs" role="tablist" aria-label="Chọn dự án" id="projectTabs"></nav>
+
+      <div class="save-pill" id="saveStatus" aria-live="polite">
+        <span class="dot" style="background: var(--accent)"></span>
+        <span>Sẵn sàng</span>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- 2D Mini Chibi Office -->
+      <section class="panel" aria-labelledby="officeHeading">
+        <div class="panel-head">
+          <h2 class="panel-title" id="officeHeading">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M3 9l9-6 9 6v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+            </svg>
+            Văn phòng AI 2D · <span id="activeProjLabel" style="color: var(--fg); font-family: var(--font-mono);"></span>
+          </h2>
+          <span class="role-sub" id="activeAgentSummary"></span>
+        </div>
+
+        <div class="office-floor" id="officeFloor"></div>
+        <p class="office-hint">Bấm vào từng trạm chibi để đổi trạng thái AI (Đang làm → Hoàn tất → Nghỉ). Phím tắt: 1, 2, 3 để đổi dự án.</p>
+      </section>
+
+      <!-- Project Context Panel (Bottom) -->
+      <section class="panel context-stack" aria-labelledby="contextHeading">
+        <div class="panel-head" style="margin-bottom: 0;">
+          <h2 class="panel-title" id="contextHeading">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+            </svg>
+            Ngữ cảnh & Việc cần làm
+          </h2>
+          <button type="button" class="btn-ghost" id="resetProjBtn">Khôi phục mặc định</button>
+        </div>
+
+        <div class="context-grid">
+          <div class="context-stack">
+            <div>
+              <div class="field-label">
+                <label for="projectStatusSelect">Trạng thái dự án & Mục tiêu hiện tại</label>
+              </div>
+              <div class="status-row">
+                <select id="projectStatusSelect" class="select" aria-label="Trạng thái dự án">
+                  <option value="Đang chạy">Đang chạy</option>
+                  <option value="Tập trung sâu">Tập trung sâu</option>
+                  <option value="Chờ duyệt">Chờ duyệt</option>
+                  <option value="Tạm dừng">Tạm dừng</option>
+                </select>
+                <input id="projectFocusInput" class="input" type="text" placeholder="Đang tập trung vào việc gì..." maxlength="90" />
+              </div>
+            </div>
+
+            <div>
+              <div class="field-label">
+                <label for="quickNotes">Ghi chú nhanh</label>
+                <span id="notesMeta" class="role-sub">Tự động lưu</span>
+              </div>
+              <textarea id="quickNotes" class="textarea" placeholder="Ghi nhanh ý tưởng, lệnh hay dùng, đường dẫn, việc còn dang dở..."></textarea>
+            </div>
+          </div>
+
+          <div>
+            <div class="field-label">
+              <label for="todoInput">Việc cần làm</label>
+              <span id="todoCount" class="role-sub">0/0 xong</span>
+            </div>
+            <form class="todo-form" id="todoForm">
+              <input id="todoInput" class="input" type="text" placeholder="Thêm việc cần làm mới..." maxlength="120" />
+              <button type="submit" class="btn-primary">Thêm</button>
+            </form>
+            <ul class="todo-list" id="todoList"></ul>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="status.js"></script>
+  <script>
+    (function () {
+      const STORAGE_KEY = "ai_office_hub_v1";
+
+      const ROLES = [
+        { id: "coordinator", defaultName: "Hoàng Bẻo oách và đẹp zai", tag: "Coordinator", isCoordinator: true, hair: "#5B4B8A", hairBack: "#3B2F63", hairStyle: "layered", shirt: "#334155", item: "mic" },
+        { id: "architect",   defaultName: "nole 1", tag: "Trạm 1", hair: "#60A5FA", hairBack: "#2563EB", hairStyle: "bob",     shirt: "#0284C7", item: "glasses" },
+        { id: "coder",       defaultName: "nole 2", tag: "Trạm 2", hair: "#34D399", hairBack: "#059669", hairStyle: "short",   shirt: "#15803D", item: "headset" },
+        { id: "creator",     defaultName: "nole 3", tag: "Trạm 3", hair: "#FBBF24", hairBack: "#B45309", hairStyle: "buns",    shirt: "#B45309", item: "beret" },
+        { id: "reviewer",    defaultName: "nole 4", tag: "Trạm 4", hair: "#C084FC", hairBack: "#7C3AED", hairStyle: "medium",  shirt: "#6D28D9", item: "glasses" }
+      ];
+
+      const EDIT_ICON = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
+
+      const STATE_CYCLE = ["working", "done", "idle"];
+      const STATE_LABEL = { working: "Đang làm", done: "Hoàn tất", idle: "Nghỉ" };
+
+      const DEFAULTS = {
+        activeId: "my-ai-hub",
+        agentNames: Object.fromEntries(ROLES.map((r) => [r.id, r.defaultName])),
+        projects: {
+          "my-ai-hub": {
+            label: "my-ai-hub",
+            color: "#22C55E",
+            status: "Đang chạy",
+            focus: "Hoàn thiện hub điều phối agent & skills",
+            notes: "- Kiểm tra cấu trúc .agents/skills\n- Giữ giao diện nhẹ, mở trực tiếp bằng index.html",
+            agents: {
+              coordinator: { state: "working", task: "Điều phối trạng thái & chuẩn bị đồng bộ status.js" },
+              architect:   { state: "working", task: "Thiết kế luồng skill & chuyển ngữ cảnh" },
+              coder:       { state: "working", task: "Tối ưu dashboard 2D nhẹ cho Surface Pro 4" },
+              creator:     { state: "idle",    task: "Chuẩn bị tài liệu hướng dẫn sử dụng nhanh" },
+              reviewer:    { state: "done",    task: "Kiểm tra lưu trữ localStorage & tương phản" }
+            },
+            todos: [
+              { id: "t1", text: "Rà soát danh sách skills đang dùng", done: true },
+              { id: "t2", text: "Thử chuyển qua lại 3 dự án trên trình duyệt", done: false }
+            ]
+          },
+          "web-decorate": {
+            label: "web-decorate",
+            color: "#F59E0B",
+            status: "Tập trung sâu",
+            focus: "Hoàn thiện giao diện & trang trí chi tiết web-decorate",
+            notes: "- Giữ bảng màu dark-mode rõ nét, dễ đọc\n- Kiểm tra hiển thị trên màn hình Surface Pro 4",
+            agents: {
+              coordinator: { state: "working", task: "Phân công chỉnh sửa layout & assets cho web-decorate" },
+              architect:   { state: "done",    task: "Chốt bố cục khối chính & hệ thống màu" },
+              coder:       { state: "working", task: "Tinh chỉnh CSS responsive & hiệu ứng nhẹ" },
+              creator:     { state: "idle",    task: "Chuẩn bị hình minh họa & icon đồng bộ" },
+              reviewer:    { state: "working", task: "Soát khoảng cách, độ tương phản & font chữ" }
+            },
+            todos: [
+              { id: "y1", text: "Kiểm tra lại bố cục responsive trên tablet", done: false },
+              { id: "y2", text: "Thay ảnh chibi riêng cho từng trạm", done: false }
+            ]
+          },
+          "project-b": {
+            label: "project-b",
+            color: "#38BDF8",
+            status: "Chờ duyệt",
+            focus: "Chốt MVP và kiểm tra các ca biên chính",
+            notes: "- Ghi chú kiến trúc và các đầu việc còn mở của project-b",
+            agents: {
+              coordinator: { state: "idle",    task: "Chờ tín hiệu chạy batch tiếp theo" },
+              architect:   { state: "working", task: "Rà lại phạm vi MVP, bỏ phần dư thừa" },
+              coder:       { state: "done",    task: "Đóng gói module lõi & sửa bug đầu vào" },
+              creator:     { state: "idle",    task: "Đợi chốt tính năng để viết changelog" },
+              reviewer:    { state: "working", task: "Chạy checklist nghiệm thu trước khi phát hành" }
+            },
+            todos: [
+              { id: "b1", text: "Xác nhận yêu cầu ưu tiên với nhóm", done: false }
+            ]
+          }
+        }
+      };
+
+      // Safe localStorage wrapper with in-memory fallback (guards strict file:// contexts)
+      let memoryFallback = null;
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return structuredClone(DEFAULTS);
+          const parsed = JSON.parse(raw);
+          return mergeDefaults(parsed);
+        } catch {
+          return memoryFallback ? structuredClone(memoryFallback) : structuredClone(DEFAULTS);
+        }
+      }
+
+      function mergeDefaults(saved) {
+        const base = structuredClone(DEFAULTS);
+        if (!saved || typeof saved !== "object") return base;
+        if (saved.activeId && base.projects[saved.activeId]) base.activeId = saved.activeId;
+        if (saved.agentNames && typeof saved.agentNames === "object") {
+          for (const r of ROLES) {
+            const name = saved.agentNames[r.id];
+            if (typeof name === "string" && name.trim()) base.agentNames[r.id] = name.trim();
+          }
+        }
+        for (const key of Object.keys(base.projects)) {
+          const s = saved.projects && saved.projects[key];
+          if (!s) continue;
+          if (typeof s.label === "string" && s.label.trim()) base.projects[key].label = s.label.trim();
+          base.projects[key].status = typeof s.status === "string" ? s.status : base.projects[key].status;
+          base.projects[key].focus = typeof s.focus === "string" ? s.focus : base.projects[key].focus;
+          base.projects[key].notes = typeof s.notes === "string" ? s.notes : base.projects[key].notes;
+          if (Array.isArray(s.todos)) {
+            base.projects[key].todos = s.todos.filter(t => t && typeof t.text === "string");
+          }
+          if (s.agents && typeof s.agents === "object") {
+            for (const r of ROLES) {
+              const savedAgent = s.agents[r.id];
+              if (!savedAgent) continue;
+              if (STATE_LABEL[savedAgent.state]) base.projects[key].agents[r.id].state = savedAgent.state;
+              if (typeof savedAgent.task === "string" && savedAgent.task.trim()) {
+                base.projects[key].agents[r.id].task = savedAgent.task;
+              }
+            }
+          }
+        }
+        return base;
+      }
+
+      function saveState(next) {
+        memoryFallback = next;
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+          flashSaved("Đã lưu");
+        } catch {
+          flashSaved("Lưu tạm RAM");
+        }
+      }
+
+      let saveTimer = null;
+      const saveStatusEl = document.getElementById("saveStatus");
+      function flashSaved(msg) {
+        const now = new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+        saveStatusEl.innerHTML = `<span class="dot" style="background: var(--proj-color)"></span><span>${msg} · ${now}</span>`;
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => {
+          saveStatusEl.querySelector("span:last-child").textContent = msg;
+        }, 2500);
+      }
+
+      function thoughtText(agent) {
+        return agent.state === "idle" ? "Nghỉ" : agent.task;
+      }
+
+      // Soft rounded 2D chibi SVG per room, looking calmly at the desk monitor
+      function hairPaths(role) {
+        if (role.hairStyle === "layered") {
+          // Neat masculine 2-layer cut with tapered nape/sides and textured bangs
+          return {
+            back: `<path d="M41 40c0-11 8-20 19-20s19 9 19 20l2 6-4-1-1 3-3-2H47l-3 2-1-3-4 1z" fill="${role.hairBack}" stroke="#1E1B4B" stroke-width="1.4" stroke-linejoin="round"/>`,
+            front: `<path d="M42 36c2-9 9-14 18-14s16 5 18 14c-3-3-6-4-9-2l-2 3-3-4c-3-2-6-1-9 2l-2-3c-3-1-6 0-11 4z" fill="${role.hair}" stroke="#1E1B4B" stroke-width="1.2" stroke-linejoin="round"/>`
+          };
+        }
+        if (role.hairStyle === "bob") {
+          return {
+            back: `<path d="M42 40c0-11 7-20 18-20s18 9 18 20c1 7-2 13-6 14H48c-4-1-7-7-6-14z" fill="${role.hairBack}" stroke="#1E1B4B" stroke-width="1.4"/>`,
+            front: `<path d="M44 36c3-8 10-12 18-12 6 0 11 3 14 10-5-3-11-3-17 0-5 2-10 3-15 2z" fill="${role.hair}" stroke="#1E1B4B" stroke-width="1.2"/>`
+          };
+        }
+        if (role.hairStyle === "short") {
+          return {
+            back: `<circle cx="60" cy="36" r="19" fill="${role.hairBack}" stroke="#1E1B4B" stroke-width="1.4"/>`,
+            front: `<path d="M43 35c2-7 8-12 17-12s15 5 17 12c-4-3-7-4-11-2-3 1-5 1-6 0-2-2-6-2-9 0-3 2-6 3-8 2z" fill="${role.hair}" stroke="#1E1B4B" stroke-width="1.2"/>`
+          };
+        }
+        if (role.hairStyle === "buns") {
+          return {
+            back: `<circle cx="43" cy="24" r="6.5" fill="${role.hairBack}" stroke="#1E1B4B" stroke-width="1.3"/>
+                   <circle cx="77" cy="24" r="6.5" fill="${role.hairBack}" stroke="#1E1B4B" stroke-width="1.3"/>
+                   <circle cx="60" cy="37" r="18" fill="${role.hairBack}" stroke="#1E1B4B" stroke-width="1.4"/>`,
+            front: `<path d="M44 36c2-8 8-12 16-12s14 4 16 12c-5-4-10-5-16-5s-11 1-16 5z" fill="${role.hair}" stroke="#1E1B4B" stroke-width="1.2"/>`
+          };
+        }
+        // medium smooth parted hair
+        return {
+          back: `<path d="M41 41c0-12 8-21 19-21s19 9 19 21v11c-4 2-7 2-9 0H50c-2 2-5 2-9 0z" fill="${role.hairBack}" stroke="#1E1B4B" stroke-width="1.4"/>`,
+          front: `<path d="M43 36c2-8 9-12 17-12s15 4 17 12c-5-2-9-5-13-4-2 1-3 2-4 3-1-1-2-2-4-3-4-1-8 2-13 4z" fill="${role.hair}" stroke="#1E1B4B" stroke-width="1.2"/>`
+        };
+      }
+
+      function chibiSvg(role, state, accentColor) {
+        const screenColor = state === "working" ? accentColor : state === "done" ? "#38BDF8" : "#334155";
+        const hair = hairPaths(role);
+
+        // Small calm dot eyes looking gently down toward the monitor; peaceful closed arcs when idle
+        const face = state === "idle"
+          ? `<path d="M49 42c2 1.8 4 1.8 6 0M65 42c2 1.8 4 1.8 6 0" fill="none" stroke="#1E293B" stroke-width="1.8" stroke-linecap="round"/>`
+          : state === "done"
+          ? `<path d="M49 41c2-2 4-2 6 0M65 41c2-2 4-2 6 0" fill="none" stroke="#1E293B" stroke-width="1.8" stroke-linecap="round"/>
+             <path d="M57 46.5c1.8 1.2 4.2 1.2 6 0" fill="none" stroke="#475569" stroke-width="1.4" stroke-linecap="round"/>`
+          : `<circle cx="52.5" cy="42.5" r="2" fill="#0F172A"/>
+             <circle cx="67.5" cy="42.5" r="2" fill="#0F172A"/>
+             <path d="M58 47c1.4.8 2.6.8 4 0" fill="none" stroke="#475569" stroke-width="1.3" stroke-linecap="round"/>`;
+
+        const accessory = role.item === "mic"
+          ? `<path d="M42 40a18 18 0 0 1 36 0" fill="none" stroke="#94A3B8" stroke-width="1.8"/>
+             <circle cx="78" cy="40" r="2.8" fill="#F59E0B" stroke="#1E1B4B" stroke-width="1"/>
+             <path d="M77 42l-6 5" stroke="#94A3B8" stroke-width="1.4" stroke-linecap="round"/>`
+          : role.item === "glasses"
+          ? `<circle cx="52.5" cy="42" r="5.5" fill="none" stroke="#CBD5E1" stroke-width="1.3"/>
+             <circle cx="67.5" cy="42" r="5.5" fill="none" stroke="#CBD5E1" stroke-width="1.3"/>
+             <path d="M58 42h4" stroke="#CBD5E1" stroke-width="1.3"/>`
+          : role.item === "headset"
+          ? `<path d="M41 39a19 19 0 0 1 38 0" fill="none" stroke="#CBD5E1" stroke-width="2.2"/>
+             <rect x="38" y="34" width="4.5" height="10" rx="2.2" fill="#22C55E" stroke="#1E1B4B" stroke-width="1"/>
+             <rect x="77.5" y="34" width="4.5" height="10" rx="2.2" fill="#22C55E" stroke="#1E1B4B" stroke-width="1"/>`
+          : `<ellipse cx="62" cy="21" rx="13" ry="4.5" fill="#F59E0B" stroke="#1E1B4B" stroke-width="1.2" transform="rotate(-7 62 21)"/>`;
+
+        return `
+          <svg class="chibi-svg" viewBox="0 0 120 96" aria-hidden="true">
+            <rect x="45" y="51" width="30" height="17" rx="6" fill="#1E293B" stroke="#475569" stroke-width="1.4"/>
+            <path d="M44 70c0-9 6-14 16-14s16 5 16 14z" fill="${role.shirt}" stroke="#1E1B4B" stroke-width="1.4"/>
+            <g class="chibi-head">
+              ${hair.back}
+              <circle cx="60" cy="40" r="15.5" fill="#FDE68A" stroke="#1E1B4B" stroke-width="1.4"/>
+              ${hair.front}
+              ${face}
+              <circle cx="48" cy="45.5" r="2" fill="#FCA5A5" opacity="0.55"/>
+              <circle cx="72" cy="45.5" r="2" fill="#FCA5A5" opacity="0.55"/>
+              ${accessory}
+            </g>
+            <!-- Desk & Monitor -->
+            <rect x="14" y="69" width="92" height="8" rx="3" fill="#334155" stroke="#475569" stroke-width="1.2"/>
+            <rect x="20" y="77" width="6" height="13" rx="2" fill="#1E293B"/>
+            <rect x="94" y="77" width="6" height="13" rx="2" fill="#1E293B"/>
+            <rect x="42" y="57" width="36" height="19" rx="3" fill="#0F172A" stroke="#64748B" stroke-width="1.4"/>
+            <rect x="45" y="60" width="30" height="13" rx="1.5" fill="${screenColor}" opacity="0.9"/>
+            <path d="M49 64.5h14M49 68.5h21" stroke="#0F172A" stroke-width="1.6" stroke-linecap="round" opacity="0.6"/>
+          </svg>
+        `;
+      }
+
+      let state = loadState();
+
+      const tabsEl = document.getElementById("projectTabs");
+      const floorEl = document.getElementById("officeFloor");
+      const activeProjLabelEl = document.getElementById("activeProjLabel");
+      const activeAgentSummaryEl = document.getElementById("activeAgentSummary");
+      const statusSelectEl = document.getElementById("projectStatusSelect");
+      const focusInputEl = document.getElementById("projectFocusInput");
+      const notesEl = document.getElementById("quickNotes");
+      const todoFormEl = document.getElementById("todoForm");
+      const todoInputEl = document.getElementById("todoInput");
+      const todoListEl = document.getElementById("todoList");
+      const todoCountEl = document.getElementById("todoCount");
+      const resetBtnEl = document.getElementById("resetProjBtn");
+
+      function currentProject() {
+        return state.projects[state.activeId];
+      }
+
+      function renderTabs() {
+        const keys = Object.keys(state.projects);
+        tabsEl.innerHTML = keys.map((id) => {
+          const p = state.projects[id];
+          const active = id === state.activeId;
+          const label = escapeHtml(p.label);
+          return `
+            <div class="tab-pill" data-selected="${active}">
+              <button type="button" class="tab-btn" role="tab" aria-selected="${active}" data-project="${id}">
+                <span class="dot" style="background: ${p.color}"></span>
+                <span>${label}</span>
+              </button>
+              <button type="button" class="icon-btn" data-rename-project="${id}" aria-label="Đổi tên dự án ${label}" title="Đổi tên dự án">${EDIT_ICON}</button>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function renderOffice() {
+        const proj = currentProject();
+        document.documentElement.style.setProperty("--proj-color", proj.color);
+        activeProjLabelEl.textContent = proj.label;
+
+        let workingCount = 0;
+        floorEl.innerHTML = ROLES.map((role) => {
+          const agent = proj.agents[role.id];
+          const agentName = state.agentNames[role.id] || role.defaultName;
+          if (!role.isCoordinator && agent.state === "working") workingCount++;
+          const extraClass = role.isCoordinator ? "station--coordinator" : "";
+          const coordId = role.isCoordinator ? `id="coordinatorStation"` : "";
+          return `
+            <div ${coordId} class="station ${extraClass}" data-role="${role.id}" data-state="${agent.state}">
+              <div class="station-top">
+                <div class="station-title">
+                  <span class="role-name">${escapeHtml(agentName)}</span>
+                  <button type="button" class="icon-btn" data-rename-role="${role.id}" aria-label="Đổi tên ${escapeHtml(agentName)}" title="Đổi tên trạm">${EDIT_ICON}</button>
+                </div>
+                <span class="badge" data-state="${agent.state}">${STATE_LABEL[agent.state]}</span>
+              </div>
+              <button type="button" class="station-trigger" data-cycle-role="${role.id}"
+                aria-label="${escapeHtml(agentName)}: ${STATE_LABEL[agent.state]}. Bấm để đổi trạng thái">
+                <div class="room-stage">
+                  <div class="room-window" aria-hidden="true">
+                    <span class="win-flake" style="left:22%; animation-delay:-0.5s"></span>
+                    <span class="win-flake" style="left:56%; animation-delay:-2.1s"></span>
+                    <span class="win-flake" style="left:78%; animation-delay:-3.4s"></span>
+                  </div>
+                  <div class="thought-bubble">${escapeHtml(thoughtText(agent))}</div>
+                  ${chibiSvg(role, agent.state, proj.color)}
+                </div>
+              </button>
+            </div>
+          `;
+        }).join("");
+
+        activeAgentSummaryEl.textContent = `${workingCount}/4 trạm đang làm · Điều phối: ${STATE_LABEL[proj.agents.coordinator.state]}`;
+      }
+
+      function renderContext() {
+        const proj = currentProject();
+        statusSelectEl.value = proj.status;
+        focusInputEl.value = proj.focus;
+        notesEl.value = proj.notes;
+
+        const doneCount = proj.todos.filter((t) => t.done).length;
+        todoCountEl.textContent = `${doneCount}/${proj.todos.length} xong`;
+
+        if (proj.todos.length === 0) {
+          todoListEl.innerHTML = `<li class="empty-note">Chưa có việc nào cho ${escapeHtml(proj.label)}.</li>`;
+          return;
+        }
+
+        const renderTodoItem = (t) => `
+          <li class="todo-item ${t.done ? "is-done" : ""}" data-id="${escapeHtml(t.id)}">
+            <input type="checkbox" class="todo-check" ${t.done ? "checked" : ""} aria-label="Đánh dấu hoàn thành ${escapeHtml(t.text)}" />
+            <span class="todo-text">${escapeHtml(t.text)}</span>
+            <button type="button" class="todo-del" aria-label="Xóa việc ${escapeHtml(t.text)}" title="Xóa"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+          </li>
+        `;
+
+        const doing = proj.todos.filter((t) => !t.done);
+        const done = proj.todos.filter((t) => t.done);
+        const parts = [];
+        if (doing.length) parts.push(`<li class="role-sub" style="padding:2px 2px">Đang làm (${doing.length})</li>` + doing.map(renderTodoItem).join(""));
+        if (done.length) parts.push(`<li class="role-sub" style="padding:6px 2px 2px">Đã làm (${done.length})</li>` + done.map(renderTodoItem).join(""));
+        todoListEl.innerHTML = parts.join("");
+      }
+
+      function renderAll() {
+        renderTabs();
+        renderOffice();
+        renderContext();
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function switchProject(id) {
+        if (!state.projects[id] || state.activeId === id) return;
+        state.activeId = id;
+        saveState(state);
+        renderAll();
+      }
+
+      // Events
+      tabsEl.addEventListener("click", (e) => {
+        const renameBtn = e.target.closest("[data-rename-project]");
+        if (renameBtn) {
+          const id = renameBtn.dataset.renameProject;
+          const next = prompt("Đổi tên dự án:", state.projects[id].label);
+          if (next && next.trim()) {
+            state.projects[id].label = next.trim().slice(0, 40);
+            saveState(state);
+            renderTabs();
+            if (id === state.activeId) activeProjLabelEl.textContent = state.projects[id].label;
+          }
+          return;
+        }
+        const btn = e.target.closest("[data-project]");
+        if (btn) switchProject(btn.dataset.project);
+      });
+
+      floorEl.addEventListener("click", (e) => {
+        const renameBtn = e.target.closest("[data-rename-role]");
+        if (renameBtn) {
+          const roleId = renameBtn.dataset.renameRole;
+          const next = prompt("Đổi tên trạm agent:", state.agentNames[roleId] || "");
+          if (next && next.trim()) {
+            state.agentNames[roleId] = next.trim().slice(0, 32);
+            saveState(state);
+            renderOffice();
+          }
+          return;
+        }
+        const trigger = e.target.closest("[data-cycle-role]");
+        if (!trigger) return;
+        const agent = currentProject().agents[trigger.dataset.cycleRole];
+        const nextIdx = (STATE_CYCLE.indexOf(agent.state) + 1) % STATE_CYCLE.length;
+        agent.state = STATE_CYCLE[nextIdx];
+        saveState(state);
+        renderOffice();
+      });
+
+      statusSelectEl.addEventListener("change", () => {
+        currentProject().status = statusSelectEl.value;
+        saveState(state);
+      });
+
+      focusInputEl.addEventListener("input", () => {
+        currentProject().focus = focusInputEl.value;
+        saveState(state);
+      });
+
+      notesEl.addEventListener("input", () => {
+        currentProject().notes = notesEl.value;
+        saveState(state);
+      });
+
+      todoFormEl.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const text = todoInputEl.value.trim();
+        if (!text) return;
+        currentProject().todos.unshift({
+          id: "t_" + Date.now().toString(36),
+          text,
+          done: false
+        });
+        todoInputEl.value = "";
+        saveState(state);
+        renderContext();
+      });
+
+      todoListEl.addEventListener("click", (e) => {
+        const item = e.target.closest(".todo-item");
+        if (!item) return;
+        const id = item.dataset.id;
+        const proj = currentProject();
+        if (e.target.closest(".todo-check")) {
+          const todo = proj.todos.find((t) => t.id === id);
+          if (todo) todo.done = e.target.closest(".todo-check").checked;
+          saveState(state);
+          renderContext();
+        } else if (e.target.closest(".todo-del")) {
+          proj.todos = proj.todos.filter((t) => t.id !== id);
+          saveState(state);
+          renderContext();
+        }
+      });
+
+      resetBtnEl.addEventListener("click", () => {
+        const id = state.activeId;
+        if (!confirm(`Khôi phục trạng thái, ghi chú và việc cần làm mặc định cho "${id}"?`)) return;
+        state.projects[id] = structuredClone(DEFAULTS.projects[id]);
+        saveState(state);
+        renderAll();
+      });
+
+      // Keyboard shortcuts 1/2/3 when not typing in input/textarea/select
+      document.addEventListener("keydown", (e) => {
+        if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
+        const keys = Object.keys(state.projects);
+        if (e.key >= "1" && e.key <= String(keys.length)) {
+          switchProject(keys[Number(e.key) - 1]);
+        }
+      });
+
+      const ROLE_FROM_STATUS = {
+        orchestrator: "coordinator",
+        nole1: "architect",
+        nole2: "coder",
+        nole3: "creator",
+        nole4: "reviewer"
+      };
+
+      function normalizeTodoItem(item, defaultDone) {
+        if (typeof item === "string" && item.trim()) {
+          return { id: "s_" + item.trim().slice(0, 24), text: item.trim(), done: defaultDone };
+        }
+        if (item && typeof item.text === "string" && item.text.trim()) {
+          return {
+            id: item.id || "s_" + item.text.trim().slice(0, 24),
+            text: item.text.trim(),
+            done: typeof item.done === "boolean" ? item.done : defaultDone
+          };
+        }
+        return null;
+      }
+
+      function applyExternalStatus(ext) {
+        if (!ext || typeof ext !== "object") return;
+        const targetId = ext.project && state.projects[ext.project] ? ext.project : state.activeId;
+        state.activeId = targetId;
+        const proj = state.projects[targetId];
+
+        if (ext.orchestrator && typeof ext.orchestrator === "object") {
+          const c = proj.agents.coordinator;
+          if (STATE_LABEL[ext.orchestrator.status]) c.state = ext.orchestrator.status;
+          if (typeof ext.orchestrator.task === "string" && ext.orchestrator.task.trim()) c.task = ext.orchestrator.task.trim();
+        }
+        if (ext.agents && typeof ext.agents === "object") {
+          for (const [k, roleId] of Object.entries(ROLE_FROM_STATUS)) {
+            if (k === "orchestrator") continue;
+            const src = ext.agents[k];
+            if (!src) continue;
+            if (STATE_LABEL[src.status]) proj.agents[roleId].state = src.status;
+            if (typeof src.task === "string" && src.task.trim()) proj.agents[roleId].task = src.task.trim();
+          }
+        }
+        if (typeof ext.focus === "string" && ext.focus.trim()) proj.focus = ext.focus.trim();
+        if (typeof ext.notes === "string") proj.notes = ext.notes;
+
+        const incoming = [
+          ...(Array.isArray(ext.todos) ? ext.todos.map((t) => normalizeTodoItem(t, false)) : []),
+          ...(Array.isArray(ext.doing) ? ext.doing.map((t) => normalizeTodoItem(t, false)) : []),
+          ...(Array.isArray(ext.done)  ? ext.done.map((t) => normalizeTodoItem(t, true))  : [])
+        ].filter(Boolean);
+
+        if (incoming.length) {
+          const seenId = new Set(proj.todos.map((t) => t.id));
+          const seenText = new Set(proj.todos.map((t) => t.text.toLowerCase()));
+          for (const item of incoming) {
+            if (!seenId.has(item.id) && !seenText.has(item.text.toLowerCase())) {
+              proj.todos.push(item);
+              seenId.add(item.id);
+              seenText.add(item.text.toLowerCase());
+            }
+          }
+        }
+
+        if (typeof ext.updatedAt === "string" && ext.updatedAt.trim()) {
+          saveStatusEl.innerHTML = `<span class="dot" style="background: var(--proj-color)"></span><span>Đồng bộ · ${escapeHtml(ext.updatedAt)}</span>`;
+        }
+      }
+
+      // Lightweight Ponytail self-check on boot
+      function runSelfCheck() {
+        const keys = Object.keys(DEFAULTS.projects);
+        console.assert(keys.length === 3 && ROLES.length === 5, "Expected 3 projects and 5 stations");
+        console.assert(thoughtText({ state: "idle", task: "x" }) === "Nghỉ", "Idle thought should be Nghỉ");
+        const merged = mergeDefaults({
+          activeId: "web-decorate",
+          agentNames: { architect: "bot-alpha" },
+          projects: { "project-b": { label: "b-custom", notes: "ok" } }
+        });
+        console.assert(merged.activeId === "web-decorate", "Should preserve valid activeId");
+        console.assert(merged.agentNames.architect === "bot-alpha", "Should preserve agent rename");
+        console.assert(merged.projects["project-b"].label === "b-custom", "Should preserve project rename");
+        console.assert(merged.projects["project-b"].notes === "ok", "Should merge saved notes");
+        console.assert(merged.projects["my-ai-hub"].todos.length === 2, "Should fallback missing project");
+      }
+
+      applyExternalStatus(typeof window !== "undefined" ? window.AI_OFFICE_STATUS : null);
+      runSelfCheck();
+      renderAll();
+      if (typeof location !== "undefined" && typeof location.reload === "function") {
+        setTimeout(() => location.reload(), 10000);
+      }
+    })();
+  </script>
+</body>
+</html>
